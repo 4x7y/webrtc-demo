@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebRTC JSON Data Stream Demo (Standalone)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .config-panel {
+            background: #fef3c7;
+            padding: 20px;
+            border-bottom: 2px solid #f59e0b;
+        }
+
+        .config-panel h3 {
+            color: #92400e;
+            margin-bottom: 10px;
+        }
+
+        .config-panel input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #d97706;
+            border-radius: 5px;
+            font-size: 14px;
+            font-family: monospace;
+        }
+
+        .config-panel small {
+            color: #78350f;
+            display: block;
+            margin-top: 5px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            flex: 1;
+            min-width: 150px;
+            padding: 15px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        #connectBtn {
+            background: #10b981;
+            color: white;
+        }
+
+        #connectBtn:hover:not(:disabled) {
+            background: #059669;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(16, 185, 129, 0.4);
+        }
+
+        #disconnectBtn {
+            background: #ef4444;
+            color: white;
+        }
+
+        #disconnectBtn:hover:not(:disabled) {
+            background: #dc2626;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(239, 68, 68, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .status.disconnected {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status.connecting {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status.connected {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .data-display {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .data-display h2 {
+            color: #334155;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .current-data {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            margin-bottom: 15px;
+        }
+
+        .data-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .data-item:last-child {
+            border-bottom: none;
+        }
+
+        .data-label {
+            font-weight: bold;
+            color: #64748b;
+        }
+
+        .data-value {
+            color: #1e293b;
+            font-family: 'Courier New', monospace;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-box {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #64748b;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .log-container {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 20px;
+            border-radius: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+
+        .log-container h3 {
+            color: #e2e8f0;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .log-entry {
+            padding: 5px 0;
+            border-bottom: 1px solid #334155;
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .log-time {
+            color: #94a3b8;
+            margin-right: 10px;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .connecting-indicator {
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌐 WebRTC JSON Stream (Standalone)</h1>
+            <p>Static site hosted separately from WebRTC server</p>
+        </div>
+
+        <div class="config-panel">
+            <h3>⚙️ Server Configuration</h3>
+            <input type="text" id="serverUrl" value="http://localhost:8080" placeholder="WebRTC Server URL">
+            <small>Enter the URL of your WebRTC signaling server (server.py)</small>
+        </div>
+
+        <div class="content">
+            <div class="controls">
+                <button id="connectBtn" onclick="connect()">Connect</button>
+                <button id="disconnectBtn" onclick="disconnect()" disabled>Disconnect</button>
+            </div>
+
+            <div id="status" class="status disconnected">
+                Status: Disconnected
+            </div>
+
+            <div class="data-display">
+                <h2>📊 Latest Data</h2>
+                <div class="current-data" id="currentData">
+                    <div class="data-item">
+                        <span class="data-label">Waiting for connection...</span>
+                        <span class="data-value">-</span>
+                    </div>
+                </div>
+
+                <div class="stats">
+                    <div class="stat-box">
+                        <div class="stat-label">Messages Received</div>
+                        <div class="stat-value" id="messageCount">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Data Rate</div>
+                        <div class="stat-value" id="dataRate">0/s</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Uptime</div>
+                        <div class="stat-value" id="uptime">0s</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="log-container">
+                <h3>📝 Message Log</h3>
+                <div id="log"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // WebRTC Client for receiving JSON data stream - Standalone version
+        let pc = null;
+        let dc = null;
+        let messageCount = 0;
+        let startTime = null;
+        let uptimeInterval = null;
+
+        // Get server URL from input field
+        function getServerUrl() {
+            return document.getElementById('serverUrl').value.trim();
+        }
+
+        // UI Elements
+        const connectBtn = document.getElementById('connectBtn');
+        const disconnectBtn = document.getElementById('disconnectBtn');
+        const statusDiv = document.getElementById('status');
+        const currentDataDiv = document.getElementById('currentData');
+        const logDiv = document.getElementById('log');
+        const messageCountSpan = document.getElementById('messageCount');
+        const dataRateSpan = document.getElementById('dataRate');
+        const uptimeSpan = document.getElementById('uptime');
+
+        // Log message to UI
+        function log(message) {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.className = 'log-entry';
+            logEntry.innerHTML = `<span class="log-time">[${timeString}]</span> ${message}`;
+            logDiv.insertBefore(logEntry, logDiv.firstChild);
+
+            while (logDiv.children.length > 50) {
+                logDiv.removeChild(logDiv.lastChild);
+            }
+        }
+
+        // Update status display
+        function updateStatus(status, message) {
+            statusDiv.className = `status ${status}`;
+            statusDiv.textContent = message;
+            if (status === 'connecting') {
+                statusDiv.classList.add('connecting-indicator');
+            } else {
+                statusDiv.classList.remove('connecting-indicator');
+            }
+        }
+
+        // Update uptime counter
+        function updateUptime() {
+            if (startTime) {
+                const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                uptimeSpan.textContent = `${elapsed}s`;
+            }
+        }
+
+        // Display received data
+        function displayData(data) {
+            let html = '';
+            for (const [key, value] of Object.entries(data)) {
+                let displayValue = value;
+                if (key === 'timestamp') {
+                    displayValue = new Date(value * 1000).toLocaleTimeString();
+                }
+                html += `
+                    <div class="data-item">
+                        <span class="data-label">${key}:</span>
+                        <span class="data-value">${displayValue}</span>
+                    </div>
+                `;
+            }
+            currentDataDiv.innerHTML = html;
+        }
+
+        // Connect to WebRTC server
+        async function connect() {
+            const serverUrl = getServerUrl();
+            if (!serverUrl) {
+                alert('Please enter a server URL');
+                return;
+            }
+
+            try {
+                updateStatus('connecting', 'Status: Connecting...');
+                log(`Connecting to ${serverUrl}...`);
+
+                pc = new RTCPeerConnection({
+                    iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+                });
+
+                pc.onconnectionstatechange = () => {
+                    log(`Connection state: ${pc.connectionState}`);
+                    if (pc.connectionState === 'connected') {
+                        updateStatus('connected', 'Status: Connected');
+                        startTime = Date.now();
+                        uptimeInterval = setInterval(updateUptime, 1000);
+                    } else if (pc.connectionState === 'disconnected' ||
+                        pc.connectionState === 'failed' ||
+                        pc.connectionState === 'closed') {
+                        updateStatus('disconnected', 'Status: Disconnected');
+                        if (uptimeInterval) {
+                            clearInterval(uptimeInterval);
+                            uptimeInterval = null;
+                        }
+                    }
+                };
+
+                dc = pc.createDataChannel('data', { ordered: true });
+
+                dc.onopen = () => {
+                    log('Data channel opened');
+                    connectBtn.disabled = true;
+                    disconnectBtn.disabled = false;
+                };
+
+                dc.onclose = () => {
+                    log('Data channel closed');
+                    connectBtn.disabled = false;
+                    disconnectBtn.disabled = true;
+                };
+
+                dc.onmessage = (evt) => {
+                    try {
+                        const data = JSON.parse(evt.data);
+                        log(`Received: ${evt.data}`);
+                        displayData(data);
+
+                        messageCount++;
+                        messageCountSpan.textContent = messageCount;
+
+                        if (startTime) {
+                            const elapsed = (Date.now() - startTime) / 1000;
+                            const rate = (messageCount / elapsed).toFixed(2);
+                            dataRateSpan.textContent = `${rate}/s`;
+                        }
+                    } catch (error) {
+                        log(`Error parsing message: ${error.message}`);
+                    }
+                };
+
+                const offer = await pc.createOffer();
+                await pc.setLocalDescription(offer);
+                log('Created offer, sending to server...');
+
+                const response = await fetch(`${serverUrl}/offer`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        sdp: pc.localDescription.sdp,
+                        type: pc.localDescription.type,
+                    }),
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const answer = await response.json();
+                log('Received answer from server');
+
+                await pc.setRemoteDescription(new RTCSessionDescription(answer));
+                log('Connection established successfully');
+
+            } catch (error) {
+                log(`Error: ${error.message}`);
+                updateStatus('disconnected', 'Status: Connection Failed');
+                connectBtn.disabled = false;
+                disconnectBtn.disabled = true;
+
+                if (pc) {
+                    pc.close();
+                    pc = null;
+                }
+            }
+        }
+
+        // Disconnect from WebRTC server
+        function disconnect() {
+            log('Disconnecting...');
+
+            if (dc) {
+                dc.close();
+                dc = null;
+            }
+
+            if (pc) {
+                pc.close();
+                pc = null;
+            }
+
+            if (uptimeInterval) {
+                clearInterval(uptimeInterval);
+                uptimeInterval = null;
+            }
+
+            updateStatus('disconnected', 'Status: Disconnected');
+            connectBtn.disabled = false;
+            disconnectBtn.disabled = true;
+
+            currentDataDiv.innerHTML = `
+                <div class="data-item">
+                    <span class="data-label">Disconnected</span>
+                    <span class="data-value">-</span>
+                </div>
+            `;
+
+            log('Disconnected successfully');
+        }
+
+        // Initialize UI
+        log('WebRTC client ready (standalone mode)');
+        updateStatus('disconnected', 'Status: Disconnected');
+    </script>
+</body>
+
+</html>

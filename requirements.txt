@@ -1,0 +1,3 @@
+aiohttp==3.9.1
+aiortc==1.6.0
+aiohttp-cors==0.7.0
